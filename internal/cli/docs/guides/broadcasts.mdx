@@ -1,0 +1,310 @@
+---
+title: "Broadcasts"
+description: "Send one message to up to 10,000 people from a list or your contacts, previewed, priced and scheduled, with each recipient's outcome."
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem, Aside } from "@astrojs/starlight/components"
+
+A **broadcast** sends one message to many people: a list you upload, or your
+contacts by tag, segment or conditions. You describe the message once, with
+`{{variables}}` for what changes per person. Sendgong checks every
+recipient, prices the send, works out when each message starts, and sends in
+the background: one message per recipient, each with its own channel
+fallback, statuses and webhooks.
+
+Use `POST /v1/outbound-messages` for one person. If you build each message
+yourself, `POST /v1/outbound-batch-jobs` takes 1 to 1,000 ready-made sends at
+a time.
+
+## The steps
+
+1. **Recipients.** Upload a list (`POST /v1/recipient-lists`), or name an
+   audience of your contacts.
+2. **Preview.** `POST /v1/broadcasts/preview` counts, prices and checks
+   everything. It sends nothing.
+3. **Start.** `POST /v1/broadcasts` with a `clientRef`. The answer is
+   `202` straight away, and sending goes on in the background.
+4. **Follow.** `GET /v1/broadcasts/{id}` for progress, and
+   `GET /v1/broadcasts/{id}/recipients` for what became of each person.
+
+## Upload a list
+
+A list holds 1 to 10,000 rows. Each row has a `phone`, an `email` or both,
+an optional `ref` (your id for the person; derived from the address when
+absent), and `vars`: values for the message's variables.
+
+`region` (ISO 3166, such as `GH`) is the country national numbers are read
+for, so `0200000005` and `+233200000005` are the same person. Variable names
+are `a-z`, `0-9` and `_`, at most 50 per row, values at most 1,024
+characters.
+
+One request takes up to 2,000 rows: add more with
+`POST /v1/recipient-lists/{id}/rows`. The SDKs split a longer list for you.
+
+<Tabs syncKey="lang">
+<TabItem label="curl">
+```sh
+curl https://api.sendgong.com/v1/recipient-lists \
+  -H "Authorization: Bearer $SENDGONG_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "region": "GH",
+    "rows": [
+      { "phone": "+233200000005", "vars": { "first_name": "Ama", "seat": "B12" } },
+      { "phone": "+233200000008", "vars": { "first_name": "Kofi", "seat": "C03" } }
+    ]
+  }'
+```
+</TabItem>
+<TabItem label="TypeScript">
+```ts
+const list = await sendgong.broadcasts.uploadList("GH", [
+  { phone: "+233200000005", vars: { first_name: "Ama", seat: "B12" } },
+  { phone: "+233200000008", vars: { first_name: "Kofi", seat: "C03" } },
+])
+```
+</TabItem>
+<TabItem label="Go">
+```go
+list, err := client.Broadcasts.UploadList(ctx, "GH", []sendgong.RecipientRowBody{
+	{Phone: sendgong.Ptr("+233200000005"), Vars: &map[string]string{"first_name": "Ama", "seat": "B12"}},
+	{Phone: sendgong.Ptr("+233200000008"), Vars: &map[string]string{"first_name": "Kofi", "seat": "C03"}},
+})
+```
+</TabItem>
+<TabItem label="Python">
+```python
+lst = client.broadcasts.upload_list("GH", [
+    {"phone": "+233200000005", "vars": {"first_name": "Ama", "seat": "B12"}},
+    {"phone": "+233200000008", "vars": {"first_name": "Kofi", "seat": "C03"}},
+])
+```
+</TabItem>
+</Tabs>
+
+The answer has the list's `id`, its `total` rows, the variable `columns` the
+rows carry, and `expiresAt`.
+
+Rows are stored encrypted. A list is deleted a day after you upload it,
+unless a broadcast takes it first, and a broadcast deletes its list when it
+ends. A list can be sent only once: to send to the same people again, upload
+it again.
+
+## Or send to your contacts
+
+Instead of a list, `source.audience` names your contacts: a `tag`, a
+`segment`, or up to 10 `conditions`. Their `ref`, `name`, `first_name`, `last_name`, `locale`
+and custom fields are available as variables. Reading contacts needs a key
+with the `contacts:read` scope.
+
+```json
+"source": { "audience": { "tag": "members" } }
+```
+
+## The message
+
+The message takes the same `category`, `channels`, `content`, `fallback`
+and options as [one send](/guides/fallback/). Texts may use `{{variable}}`,
+or `{{variable|fallback}}` for a value some people do not have:
+
+```json
+"content": {
+  "sms": { "senderId": "YourSender", "text": "Hi {{first_name|there}}, your seat is {{seat}}." }
+}
+```
+
+A list row with no value for a variable that has no fallback **blocks the
+start**. Fill the values, add a fallback, or set `skipMissing: true` to send to
+everyone else. For contacts, people missing a value are always skipped.
+
+## Preview
+
+`POST /v1/broadcasts/preview` takes the broadcast without its `clientRef` and
+answers with:
+
+- `recipients`, `sendable`, `blocked` and `skipped`;
+- `issues`: rows by problem (`invalid_phone`, `invalid_email`,
+  `invalid_ref`, `duplicate`, `no_address`, `missing_values`), and
+  `missingValues`: rows by the variable they lack;
+- `quotes`: what each channel would cost if every message went that way (SMS
+  priced at the longest text);
+- `firstStart` and `lastStart`, and `quiet`: marketing that would start
+  between 21:00 and 08:00 the recipient's time;
+- `problems`: everything that would stop it starting. It can start when this
+  is empty.
+
+`POST /v1/broadcasts/preview/issues` lists the rows that have something wrong
+with them, with their row number, so you can fix them in the source.
+
+| Problem | Meaning |
+| --- | --- |
+| `rows_missing_values` | rows have no value for a variable: fill them, or `skipMissing` |
+| `no_recipients` | no row can be sent to, or no contact matches |
+| `recipient_list_unavailable` | the list was sent or has expired: upload it again |
+| `stray_braces` | braces that are not a variable would be sent as typed |
+| `opt_out_link_off` | the text uses `{{opt_out_url}}`: set `optOutLink: true` |
+
+## Start
+
+`POST /v1/broadcasts` checks the broadcast as the preview does. If there is a
+problem it refuses with that problem's code; otherwise it answers `202` with
+the broadcast, `status: "queued"`.
+
+The `clientRef` names the broadcast. Sending the same body again with the same
+`clientRef` returns the same broadcast, so a retry never sends twice. Another
+body with the same `clientRef` is `409` `client_ref_conflict`. Derive it from
+what the broadcast is about, such as `sunday-reminder-2026-12-14`
+([Idempotency](/guides/idempotency/)).
+
+<Tabs syncKey="lang">
+<TabItem label="curl">
+```sh
+curl https://api.sendgong.com/v1/broadcasts \
+  -H "Authorization: Bearer $SENDGONG_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientRef": "concert-seats-2026-12-14",
+    "source": { "list": "'"$LIST_ID"'" },
+    "category": "utility",
+    "channels": ["sms"],
+    "content": { "sms": { "senderId": "YourSender", "text": "Hi {{first_name|there}}, your seat is {{seat}}." } }
+  }'
+```
+</TabItem>
+<TabItem label="TypeScript">
+```ts
+const spec = {
+  source: { list: list.id },
+  category: "utility" as const,
+  channels: ["sms"],
+  content: { sms: { senderId: "YourSender", text: "Hi {{first_name|there}}, your seat is {{seat}}." } },
+}
+const preview = await sendgong.broadcasts.preview(spec)
+if (preview.problems?.length) throw new Error(preview.problems.map((p) => p.detail).join("; "))
+const broadcast = await sendgong.broadcasts.create({ ...spec, clientRef: "concert-seats-2026-12-14" })
+```
+</TabItem>
+<TabItem label="Go">
+```go
+content := sendgong.Content{Sms: &sendgong.SMSContent{SenderId: "YourSender", Text: sendgong.Ptr("Hi {{first_name|there}}, your seat is {{seat}}.")}}
+source := sendgong.BroadcastSourceBody{List: sendgong.Ptr(list.Id)}
+preview, err := client.Broadcasts.Preview(ctx, sendgong.BroadcastSpecBody{Source: source, Category: "utility", Channels: &[]string{"sms"}, Content: content})
+if err != nil {
+	return err
+}
+if preview.Problems != nil && len(*preview.Problems) > 0 {
+	return fmt.Errorf("cannot start: %s", (*preview.Problems)[0].Detail)
+}
+broadcast, err := client.Broadcasts.Create(ctx, sendgong.StartBroadcastBody{
+	ClientRef: "concert-seats-2026-12-14",
+	Source:    source,
+	Category:  "utility",
+	Channels:  &[]string{"sms"},
+	Content:   content,
+})
+```
+</TabItem>
+<TabItem label="Python">
+```python
+spec = {
+    "source": {"list": str(lst.id)},
+    "category": "utility",
+    "channels": ["sms"],
+    "content": {"sms": {"senderId": "YourSender", "text": "Hi {{first_name|there}}, your seat is {{seat}}."}},
+}
+preview = client.broadcasts.preview(spec)
+if preview.problems:
+    raise RuntimeError("; ".join(p.detail for p in preview.problems))
+broadcast = client.broadcasts.create({**spec, "clientRef": "concert-seats-2026-12-14"})
+```
+</TabItem>
+</Tabs>
+
+Up to 20 broadcasts may wait or send at once per workspace. Past that, a start
+is `429` `broadcasts_busy` with `Retry-After`.
+
+## Schedule
+
+Without `schedule`, messages start now. Otherwise:
+
+| `schedule` | Starts |
+| --- | --- |
+| `{ "mode": "at", "at": "2026-12-14T08:00:00Z" }` | at that time, at most 30 days ahead |
+| `{ "mode": "local", "localTime": "09:00", "localDate": "2026-12-14" }` | at 09:00 in each recipient's own time zone (omit `localDate` for the next 09:00) |
+
+For `local`, the zone comes from the phone number's country, then the
+contact's locale. `timeZone` (IANA, such as `Africa/Accra`) covers everyone
+else, and the preview's `unknownZone` counts them.
+
+`throttleMinutes` (up to 1,440) spreads the starts evenly over that many
+minutes, which keeps replies and link clicks from all arriving at once.
+
+A `sensitive` broadcast (codes, security notices) starts now and is never
+spread or scheduled.
+
+## Follow it
+
+`GET /v1/broadcasts/{id}` reports `status`, how many recipients were
+`planned` and `processed`, and how many were `accepted`, `refused` and
+`skipped`. `GET /v1/broadcasts` lists your latest 50.
+
+| Status | Meaning |
+| --- | --- |
+| `queued`, `running` | sending |
+| `stopped` | out of credit (`insufficient_balance`) or over the spend cap (`spend_cap_reached`): see `stopCode` |
+| `done` | every recipient handled |
+| `cancelled` | cancelled; messages that had not started are cancelled too |
+| `failed` | could not go on |
+
+`GET /v1/broadcasts/{id}/recipients` pages through what became of each
+recipient, by row: `accepted` with its `messageId`; `deduplicated` (already
+sent by an earlier run); `refused` or `skipped`, with a `code`. A recipient
+whose contact opted out of every channel the broadcast could use is refused
+with `recipient_opted_out`, whichever the source. Filter with `status`, up to 200 a
+page, and pass `nextAfter` back as `after` ([Lists and pagination](/guides/lists/)).
+The SDKs page for you:
+
+```ts
+for await (const r of sendgong.broadcasts.iterateRecipients(broadcast.id, { status: "refused" })) {
+  console.log(r.row, r.recipientRef, r.code)
+}
+```
+
+Each message is an ordinary message: `GET /v1/outbound-messages?broadcast={id}`
+lists them, and your [webhooks](/guides/webhooks/) get each one's status
+changes. Its `clientRef` is `bc-{broadcast id}-{row}`.
+
+Broadcasts and their outcomes are kept for 30 days after they end.
+
+## Stop, resume, cancel
+
+A broadcast that runs out of credit, or reaches your spend cap, **stops where
+it is**: nothing after that point is sent or charged. Top up, then
+`POST /v1/broadcasts/{id}/resume` to carry on from the same recipient. Only a
+stopped broadcast resumes; resuming any other is `409`
+`broadcast_not_resumable`.
+
+`POST /v1/broadcasts/{id}/cancel` ends a broadcast and cancels its messages
+that have not started yet, such as those scheduled for later. Messages
+already handed to a network are not recalled. Cancelling twice is harmless.
+
+## Test mode
+
+With a test key, a broadcast runs the whole way through, against test credit,
+without reaching anyone. Rows must use [synthetic addresses](/start/test-mode/).
+The preview's quotes are `simulated`, and `unsynthetic` counts rows that test
+mode would refuse.
+
+<Aside type="tip">
+Mix the [outcome digits](/start/test-mode/) in a test list (`+233200000001`
+fails, `+233200000005` delivers) to see how your code handles a broadcast's
+failed messages.
+</Aside>
+
+## Keys and scopes
+
+Starting, previewing, resuming and cancelling need `messages:send`; a contacts
+audience also needs `contacts:read`. Reading broadcasts needs `messages:read`
+or `messages:send` ([Keys, scopes and versions](/start/authentication/)).

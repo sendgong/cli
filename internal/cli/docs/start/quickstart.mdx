@@ -1,0 +1,102 @@
+---
+title: "Quickstart"
+description: "Create a test key and send your first message with curl, TypeScript or Go."
+sidebar:
+  order: 2
+---
+
+import { Steps, Tabs, TabItem, Aside } from "@astrojs/starlight/components"
+
+<Steps>
+
+1. **Get a test key.** Sign up in the Sendgong portal; a new workspace starts in
+   test mode. Under **Developers › API keys**, create a key. It starts with
+   `sg_test_` and is shown once: keep it in your secret store, never in code.
+
+   ```sh
+   export SENDGONG_API_KEY=sg_test_…
+   ```
+
+2. **Send a message.** Test mode accepts only [synthetic addresses](/start/test-mode/);
+   `+233200000006` makes WhatsApp time out and SMS deliver, so you see a fallback.
+
+   <Tabs syncKey="lang">
+   <TabItem label="curl">
+   ```sh
+   curl https://api.sendgong.com/v1/outbound-messages \
+     -H "Authorization: Bearer $SENDGONG_API_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "clientRef": "order-1042-shipped",
+       "recipient": { "ref": "cust_1", "phone": "+233200000006" },
+       "category": "utility",
+       "channels": ["whatsapp", "sms"],
+       "content": {
+         "whatsapp": { "text": "Your order 1042 has shipped." },
+         "sms": { "senderId": "YourSender", "text": "Your order 1042 has shipped." }
+       }
+     }'
+   ```
+   </TabItem>
+   <TabItem label="TypeScript">
+   ```sh
+   npm install @sendgong/sdk
+   ```
+
+   ```ts
+   import { Sendgong } from "@sendgong/sdk"
+
+   const sendgong = new Sendgong({ apiKey: process.env.SENDGONG_API_KEY })
+   const sent = await sendgong.messages.send({
+     clientRef: "order-1042-shipped",
+     recipient: { ref: "cust_1", phone: "+233200000006" },
+     category: "utility",
+     channels: ["whatsapp", "sms"],
+     content: {
+       whatsapp: { text: "Your order 1042 has shipped." },
+       sms: { senderId: "YourSender", text: "Your order 1042 has shipped." },
+     },
+   })
+   ```
+   </TabItem>
+   <TabItem label="Go">
+   ```sh
+   go get github.com/sendgong/sendgong-go@latest
+   ```
+
+   ```go
+   client, err := sendgong.New(os.Getenv("SENDGONG_API_KEY"))
+   if err != nil {
+   	return err
+   }
+   sent, err := client.Messages.Send(ctx, sendgong.SendOutboundBody{
+   	ClientRef: "order-1042-shipped",
+   	Recipient: sendgong.OutboundRecipientBody{Ref: "cust_1", Phone: sendgong.Ptr("+233200000006")},
+   	Category:  sendgong.SendOutboundBodyCategoryUtility,
+   	Channels:  &[]string{"whatsapp", "sms"},
+   	Content: sendgong.Content{
+   		Whatsapp: &sendgong.WhatsAppContent{Text: sendgong.Ptr("Your order 1042 has shipped.")},
+   		Sms:      &sendgong.SMSContent{SenderId: "YourSender", Text: sendgong.Ptr("Your order 1042 has shipped.")},
+   	},
+   })
+   ```
+   </TabItem>
+   </Tabs>
+
+   The answer is `202` with `messageId` and `status: "queued"`.
+
+3. **Follow it.** Read the message with its attempts and cost:
+
+   ```sh
+   curl https://api.sendgong.com/v1/outbound-messages/$MESSAGE_ID \
+     -H "Authorization: Bearer $SENDGONG_API_KEY"
+   ```
+
+   In production, let Sendgong tell you instead: [subscribe a webhook](/guides/webhooks/).
+
+</Steps>
+
+<Aside type="tip">
+Sending the same request again with the same `clientRef` returns the original
+message with `deduplicated: true`. Retry freely. See [Idempotency](/guides/idempotency/).
+</Aside>

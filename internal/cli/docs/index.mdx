@@ -1,0 +1,37 @@
+---
+title: "Sendgong developer docs"
+description: "One API for SMS, WhatsApp, Telegram and email, with channel fallback, signed webhooks and per-message cost."
+template: splash
+hero:
+  tagline: "One request reaches your customer on the best channel they have. If it fails, the next one is tried, and you are told what happened."
+  actions:
+    - text: Send your first message
+      link: /start/quickstart/
+      icon: right-arrow
+    - text: API reference
+      link: /api/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components"
+
+<CardGrid>
+  <Card title="One API, five channels" icon="random">
+    SMS, WhatsApp, WhatsApp on a linked device, Telegram and email, in the order you choose. [How fallback works](/guides/fallback/).
+  </Card>
+  <Card title="Safe to retry" icon="approve-check">
+    Every send carries a `clientRef`: repeat it and you get the original message back, never a second one. [Idempotency](/guides/idempotency/).
+  </Card>
+  <Card title="Signed webhooks" icon="rocket">
+    Every status change is pushed to you, signed and retried for 24 hours, and kept for seven days to catch up on. [Webhooks](/guides/webhooks/).
+  </Card>
+  <Card title="Test mode first" icon="laptop">
+    An `sg_test_` key sends nothing real: synthetic numbers with known outcomes and free test credit. [Test mode](/start/test-mode/).
+  </Card>
+  <Card title="SDKs and a CLI" icon="puzzle">
+    [TypeScript](/sdks/typescript/), [Go](/sdks/go/) and [Python](/sdks/python/), passing one conformance suite, and the [`sendgong` CLI](/sdks/cli/) for your terminal.
+  </Card>
+  <Card title="See every request" icon="list-format">
+    The [request log](/guides/request-logs/) keeps 30 days of what your keys sent and got back. Using Supabase? [Send its codes and emails](/guides/supabase/) through Sendgong.
+  </Card>
+</CardGrid>
