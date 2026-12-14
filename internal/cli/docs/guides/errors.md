@@ -13,25 +13,33 @@ Errors are `application/problem+json` (RFC 9457):
   "status": 422,
   "detail": "sender ID is not allowed for this workspace",
   "code": "sender_id_not_allowed",
+  "requestId": "0193b9a2-7c4e-7d10-9a6f-2b51c0d3e4f5",
   "errors": [{ "location": "body.content.sms.senderId", "message": "not allowed" }]
 }
 ```
 
-Branch on `status` and `code`, never on `detail`: `detail` is prose and
-may change. `errors[].location` names each refused field.
+- **`code`** is on every error. Branch on `status` and `code`, never on
+  `detail`: `detail` is prose and may change. Every code, its status and
+  what to do is in [error codes](/reference/error-codes/).
+- **`requestId`** is the answer's `X-Request-Id`. Log it and quote it to
+  [support](/support/).
+- **`errors[].location`** names each refused field, on `422`.
 
-| Status | Example codes | What to do |
+New codes can be added within an API version, so treat a code you do not know
+by its status.
+
+| Status | Generic code | What to do |
 | --- | --- | --- |
-| `400` | `unsupported_api_version` | fix the request |
-| `401` | | check the key |
+| `400` | `bad_request` | the request is malformed (bad JSON, unknown `Sendgong-Version`): fix it |
+| `401` | `unauthenticated` | check the key; the `WWW-Authenticate` header says why |
 | `402` | `insufficient_balance` | top up |
-| `403` | | the key lacks a scope |
-| `404` | | unknown, or another workspace's |
-| `409` | `client_ref_conflict`, `message_not_cancellable`, `telegram_not_configured` | look it up or change course |
-| `413` | | batch body over 4 MiB |
-| `422` | `validation_failed`, `sender_id_not_allowed`, `template_unavailable`, `no_deliverable_channel`, `sandbox_address_required` | fix the request |
-| `429` | `rate_limited`, `otp_cooldown`, `telegram_link_rate_limited` | wait `Retry-After` seconds |
-| `5xx` | | retry with the same `clientRef` |
+| `403` | `forbidden` | the key lacks a scope |
+| `404` | `not_found` | unknown, or another workspace's |
+| `409` | `conflict` | look it up or change course; see the specific code |
+| `413` | `request_too_large` | the body is over the operation's limit |
+| `422` | `validation_failed` | fix the request; see `errors` |
+| `429` | `rate_limited` | wait `Retry-After` seconds ([rate limits](/reference/rate-limits/)) |
+| `5xx` | `internal_error`, `unavailable` | retry with the same `clientRef` or `Idempotency-Key` |
 
 The SDKs map these to typed errors: `ValidationError`, `RateLimitError`
 and so on in TypeScript, and `errors.Is(err, sendgong.ErrRateLimit)` with

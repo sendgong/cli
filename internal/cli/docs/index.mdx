@@ -3,35 +3,100 @@ title: "Sendgong developer docs"
 description: "One API for SMS, WhatsApp, Telegram and email, with channel fallback, signed webhooks and per-message cost."
 template: splash
 hero:
-  tagline: "One request reaches your customer on the best channel they have. If it fails, the next one is tried, and you are told what happened."
+  title: "One request. Every channel your customer has."
+  tagline: "Sendgong reaches your customer on the best channel they have. If it fails, the next one is tried, and you are told what happened."
   actions:
     - text: Send your first message
       link: /start/quickstart/
       icon: right-arrow
     - text: API reference
       link: /api/
-      variant: minimal
+      variant: secondary
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components"
+import ChannelList from "../../components/home/ChannelList.astro"
+import Journey from "../../components/home/Journey.astro"
+import Explore from "../../components/home/Explore.astro"
+import Panel from "../../components/home/Panel.astro"
 
-<CardGrid>
-  <Card title="One API, five channels" icon="random">
-    SMS, WhatsApp, WhatsApp on a linked device, Telegram and email, in the order you choose. [How fallback works](/guides/fallback/).
-  </Card>
-  <Card title="Safe to retry" icon="approve-check">
-    Every send carries a `clientRef`: repeat it and you get the original message back, never a second one. [Idempotency](/guides/idempotency/).
-  </Card>
-  <Card title="Signed webhooks" icon="rocket">
-    Every status change is pushed to you, signed and retried for 24 hours, and kept for seven days to catch up on. [Webhooks](/guides/webhooks/).
-  </Card>
-  <Card title="Test mode first" icon="laptop">
-    An `sg_test_` key sends nothing real: synthetic numbers with known outcomes and free test credit. [Test mode](/start/test-mode/).
-  </Card>
-  <Card title="SDKs and a CLI" icon="puzzle">
-    [TypeScript](/sdks/typescript/), [Go](/sdks/go/) and [Python](/sdks/python/), passing one conformance suite, and the [`sendgong` CLI](/sdks/cli/) for your terminal.
-  </Card>
-  <Card title="See every request" icon="list-format">
-    The [request log](/guides/request-logs/) keeps 30 days of what your keys sent and got back. Using Supabase? [Send its codes and emails](/guides/supabase/) through Sendgong.
-  </Card>
-</CardGrid>
+## Five channels, one request
+
+List the channels in the order you want them tried. Each one keeps its own rules, and Sendgong handles them.
+
+<ChannelList>
+
+- [SMS](/channels/sms/)
+  Sender IDs, message length, delivery receipts and personalised bulk SMS.
+- [WhatsApp](/channels/whatsapp/)
+  The Business Platform: templates, the 24-hour window and inbound messages.
+- [WhatsApp (linked device)](/channels/whatsapp-linked-device/)
+  An ordinary WhatsApp number, linked like WhatsApp Web, with its risks spelled out.
+- [Telegram](/channels/telegram/)
+  Your own bot, and deep links that bind a chat to a recipient.
+- [Email](/channels/email/)
+  Senders, templates, the sent status and what is refused.
+
+</ChannelList>
+
+## From a test key to live traffic
+
+<Journey>
+
+1. [Send in test mode](/start/quickstart/)
+   A free test key, and synthetic numbers with known outcomes.
+2. [Choose the fallback](/guides/fallback/)
+   Which channel goes first, and when Sendgong moves on.
+3. [Receive webhooks](/guides/webhooks/)
+   Verify each signature, dedupe, and catch up after an outage.
+4. [Go live](/start/going-live/)
+   Apply for live sending, register sender IDs, switch keys.
+
+</Journey>
+
+## Explore the docs
+
+<Explore>
+<Panel area="guides">
+
+### Guides
+
+- [Channel fallback](/guides/fallback/)
+- [Webhooks](/guides/webhooks/)
+- [Idempotency and retries](/guides/idempotency/)
+- [Errors](/guides/errors/)
+- [Broadcasts](/guides/broadcasts/)
+- [One-time passcodes](/guides/otp/)
+- [Lists and pagination](/guides/lists/)
+- [Request logs](/guides/request-logs/)
+- [Supabase](/guides/supabase/)
+- [Test mode](/start/test-mode/)
+- [Keys, scopes and versions](/start/authentication/)
+- [Changelog](/changelog/)
+- [AI agents](/guides/ai-agents/)
+
+</Panel>
+<Panel area="api">
+
+### [API reference](/api/)
+
+Every operation with its parameters, responses and examples. Also as [openapi.json](/openapi.json).
+
+</Panel>
+<Panel area="sdks">
+
+### SDKs and CLI
+
+- [TypeScript](/sdks/typescript/): `npm install @sendgong/sdk`
+- [Python](/sdks/python/): `pip install sendgong`
+- [Go](/sdks/go/): `go get github.com/sendgong/sendgong-go`
+- [CLI](/sdks/cli/): test sends and webhooks from your terminal
+
+</Panel>
+<Panel area="agents">
+
+### For AI agents
+
+[llms.txt](/llms.txt) indexes these docs, [SKILL.md](/agents/sendgong/SKILL.md) holds the rules for code that calls Sendgong, and every page has a Markdown copy. [Working with AI agents](/guides/ai-agents/).
+
+</Panel>
+</Explore>

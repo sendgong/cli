@@ -18,10 +18,14 @@ Every request carries a key: `Authorization: Bearer <api key>`.
 | --- | --- |
 | `messages:send` | sending, cancelling, recipients, Telegram links |
 | `messages:read` | reading messages and inbound messages |
+| `conversations:read` | the [inbox](/guides/inbox/): conversations and their messages, including what people wrote and their numbers or chat ids |
+| `conversations:manage` | replying to, closing, reopening and assigning conversations |
 | `account:read` | account, balances, channels |
 | `templates:manage` | templates |
 | `webhooks:manage` | webhook subscriptions, deliveries, the event log |
 | `otp:send`, `otp:verify` | one-time passcodes only (they grant no messaging) |
+| `paylinks:manage` | creating, reading, listing and cancelling pay links; with `messages:send`, sending a message that carries one |
+| `verify:manage` | starting, checking and cancelling verifications; reading their settings |
 
 Give each service the narrowest key it needs: a login service needs only the
 OTP scopes.

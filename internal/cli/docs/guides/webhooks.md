@@ -18,10 +18,13 @@ test with `POST /v1/webhook-endpoints/{id}/test`.
 | --- | --- |
 | `attempt.sent`, `attempt.delivered`, `attempt.read`, `attempt.failed` | an attempt on one channel moves on |
 | `message.delivered`, `message.failed` | the message is final |
-| `channel.bound`, `channel.unbound` | a Telegram chat binds or unbinds |
-| `inbound.received` | a customer replied on WhatsApp |
-| `template.updated` | a WhatsApp template's status changed |
-| `payment.*` | a payment event |
+| `inbound.received` | a customer wrote on WhatsApp or Telegram ([Inbox](/guides/inbox/)) |
+| `channel.*`, `conversation.*`, `template.*`, `verification.*`, `payment.*`, `payment_link.*` | see the full list |
+| `push.*`, `inapp.*` | a push token died or a provider refused your push key ([Push](/guides/push/)); a contact first read an in-app item ([In-app inbox](/guides/inapp-inbox/)) |
+
+[Webhook events](/reference/webhook-events/) lists every event with its
+payload, field by field. The [API reference](/api/) and the OpenAPI document
+(`webhooks`) carry the same schemas for code generators.
 
 ## Verify every delivery
 
@@ -33,7 +36,17 @@ than five minutes away. The SDKs do it:
 ```ts
 import { verifyWebhook } from "@sendgong/sdk"
 
-const { event, id } = await verifyWebhook(rawBody, request.headers, process.env.SENDGONG_WEBHOOK_SECRET)
+const secret = process.env.SENDGONG_WEBHOOK_SECRET
+if (!secret) throw new Error("SENDGONG_WEBHOOK_SECRET is not set")
+const { event, id } = await verifyWebhook(rawBody, request.headers, secret)
+```
+
+```python
+import os
+
+from sendgong import verify_webhook
+
+hook = verify_webhook(raw_body, request.headers, os.environ["SENDGONG_WEBHOOK_SECRET"])
 ```
 
 ```go
@@ -63,6 +76,7 @@ delivery with `POST /v1/webhook/deliveries/{id}/replay`.
 
 ## Catch up
 
-`GET /v1/webhook-events?after={id}` lists the last seven days of events,
+`GET /v1/webhook-events?cursor={id}` lists the last seven days of events,
 oldest first, whatever happened to their deliveries. After an outage, pass the
-last `X-Webhook-Id` you processed as `after` and page with `nextAfter`.
+last `X-Webhook-Id` you processed as `cursor` and page with `nextCursor`
+([pagination](/reference/pagination/)).

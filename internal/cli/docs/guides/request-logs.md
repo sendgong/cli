@@ -31,7 +31,8 @@ curl -H "Authorization: Bearer $SENDGONG_API_KEY" \
   "https://api.sendgong.com/v1/request-logs?status=errors&limit=20"
 ```
 
-- Page back with `?before=` and the `nextBefore` of the last page.
+- Page back with `?cursor=` and the `nextCursor` of the last page
+  ([pagination](/reference/pagination/)).
 - Follow it with `?after=`: oldest first, a few seconds behind, and the
   `nextAfter` to pass next time (even when nothing came). That is what
   `sendgong logs tail` does: see [CLI](/sdks/cli/).

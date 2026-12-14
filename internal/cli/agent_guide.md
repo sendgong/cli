@@ -49,7 +49,7 @@ https://docs.sendgong.com (plain text for agents: `/llms-full.txt`).
    `sendgong.VerifyWebhook`, `sendgong.verify_webhook`); answer `2xx`
    within 10 seconds and do the work afterwards. Delivery is at least once and
    unordered: dedupe on the event `id` and ignore an older `sequence`. After
-   an outage, catch up with `GET /v1/webhook-events?after=…`.
+   an outage, catch up with `GET /v1/webhook-events?cursor=…`.
 9. **Every listed channel needs content.** SMS needs an allowed `senderId`;
    email a `from` on the workspace's allowlist and a `subject`; WhatsApp
    text only reaches people who wrote in the last 24 hours, otherwise use an
@@ -59,6 +59,15 @@ https://docs.sendgong.com (plain text for agents: `/llms-full.txt`).
     `POST /v1/outbound-messages/quote`; it reserves nothing.
 11. **When something fails, read the request log**:
     `GET /v1/request-logs?status=errors`, or `sendgong logs tail`.
+12. **The in-app inbox reads with a subscriber token, never an API key.**
+    Your backend, after its own sign-in, mints an `sgit_…` token for that
+    person (`POST /v1/inapp/tokens` with an API key holding `inapp:manage`;
+    `inapp.mintToken`, `InApp.MintToken`, `inapp.mint_token`) and hands
+    only that token to the app. Never ship an API key in a mobile app, a web
+    page or any other client: anyone can read it out. The subscriber clients
+    (`Subscriber`, `<sendgong-inbox>`) accept only `sgit_` tokens; mint a
+    fresh one when it expires. Mint for the person your sign-in identified,
+    never for a `recipientRef` the app sends you.
 
 ## A correct send
 
@@ -117,6 +126,9 @@ export async function onSendgongWebhook(raw: string, headers: Headers): Promise<
   (or write an outbox row and send from it), so a rollback cannot leave a sent
   message behind.
 - Logging message text, codes or full numbers.
+- An API key (`sg_live_…`, `sg_test_…`) in a mobile app, web page or any
+  client, including to read the in-app inbox: the app gets an `sgit_`
+  subscriber token minted by your backend.
 
 ## Acting through the MCP server
 

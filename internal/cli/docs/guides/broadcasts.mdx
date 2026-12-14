@@ -33,7 +33,10 @@ a time.
 
 A list holds 1 to 10,000 rows. Each row has a `phone`, an `email` or both,
 an optional `ref` (your id for the person; derived from the address when
-absent), and `vars`: values for the message's variables.
+absent), and `vars`: values for the message's variables. Push and the
+[in-app inbox](/guides/inapp-inbox/) reach a person by their `ref`, so with
+either in the chain a row may carry only a `ref`; rows with the same `ref`
+and no address are one person.
 
 `region` (ISO 3166, such as `GH`) is the country national numbers are read
 for, so `0200000005` and `+233200000005` are the same person. Variable names
@@ -95,7 +98,8 @@ it again.
 ## Or send to your contacts
 
 Instead of a list, `source.audience` names your contacts: a `tag`, a
-`segment`, or up to 10 `conditions`. Their `ref`, `name`, `first_name`, `last_name`, `locale`
+`segment`, up to 10 `conditions`, or groups and smart groups to `include`
+and `exclude` ([Contact groups](/guides/groups/)). Their `ref`, `name`, `first_name`, `last_name`, `locale`
 and custom fields are available as variables. Reading contacts needs a key
 with the `contacts:read` scope.
 
@@ -145,6 +149,7 @@ with them, with their row number, so you can fix them in the source.
 | `recipient_list_unavailable` | the list was sent or has expired: upload it again |
 | `stray_braces` | braces that are not a variable would be sent as typed |
 | `opt_out_link_off` | the text uses `{{opt_out_url}}`: set `optOutLink: true` |
+| `paylink_missing` | the text uses `{{pay_link}}`: add `payLink` ([Pay links](/guides/pay-links/#in-a-broadcast)) |
 
 ## Start
 
@@ -263,7 +268,7 @@ recipient, by row: `accepted` with its `messageId`; `deduplicated` (already
 sent by an earlier run); `refused` or `skipped`, with a `code`. A recipient
 whose contact opted out of every channel the broadcast could use is refused
 with `recipient_opted_out`, whichever the source. Filter with `status`, up to 200 a
-page, and pass `nextAfter` back as `after` ([Lists and pagination](/guides/lists/)).
+page, and pass `nextCursor` back as `cursor` ([pagination](/reference/pagination/)).
 The SDKs page for you:
 
 ```ts
@@ -278,17 +283,26 @@ changes. Its `clientRef` is `bc-{broadcast id}-{row}`.
 
 Broadcasts and their outcomes are kept for 30 days after they end.
 
+## Ask for payment
+
+`payLink` gives each recipient a [pay link](/guides/pay-links/#in-a-broadcast)
+of their own, for one amount or each recipient's from a variable, where the
+text says `{{pay_link}}`. It needs `paylinks:manage` too.
+
 ## Stop, resume, cancel
 
 A broadcast that runs out of credit, or reaches your spend cap, **stops where
-it is**: nothing after that point is sent or charged. Top up, then
+it is**: nothing after that point is sent or charged. So does one asking for
+payment whose Paystack account is disconnected. Top up (or reconnect), then
 `POST /v1/broadcasts/{id}/resume` to carry on from the same recipient. Only a
 stopped broadcast resumes; resuming any other is `409`
 `broadcast_not_resumable`.
 
 `POST /v1/broadcasts/{id}/cancel` ends a broadcast and cancels its messages
 that have not started yet, such as those scheduled for later. Messages
-already handed to a network are not recalled. Cancelling twice is harmless.
+already handed to a network are not recalled. The pay links of the
+recipients whose messages it cancels are cancelled too. Cancelling twice is
+harmless.
 
 ## Test mode
 
@@ -306,5 +320,5 @@ failed messages.
 ## Keys and scopes
 
 Starting, previewing, resuming and cancelling need `messages:send`; a contacts
-audience also needs `contacts:read`. Reading broadcasts needs `messages:read`
+audience also needs `contacts:read`, and asking for payment `paylinks:manage`. Reading broadcasts needs `messages:read`
 or `messages:send` ([Keys, scopes and versions](/start/authentication/)).

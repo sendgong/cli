@@ -9,7 +9,9 @@ import { Steps, Tabs, TabItem, Aside } from "@astrojs/starlight/components"
 
 <Steps>
 
-1. **Get a test key.** Sign up in the Sendgong portal; a new workspace starts in
+1. ### Get a test key
+
+   Sign up in the Sendgong portal; a new workspace starts in
    test mode. Under **Developers › API keys**, create a key. It starts with
    `sg_test_` and is shown once: keep it in your secret store, never in code.
 
@@ -17,7 +19,9 @@ import { Steps, Tabs, TabItem, Aside } from "@astrojs/starlight/components"
    export SENDGONG_API_KEY=sg_test_…
    ```
 
-2. **Send a message.** Test mode accepts only [synthetic addresses](/start/test-mode/);
+2. ### Send a message
+
+   Test mode accepts only [synthetic addresses](/start/test-mode/);
    `+233200000006` makes WhatsApp time out and SMS deliver, so you see a fallback.
 
    <Tabs syncKey="lang">
@@ -81,11 +85,35 @@ import { Steps, Tabs, TabItem, Aside } from "@astrojs/starlight/components"
    })
    ```
    </TabItem>
+   <TabItem label="Python">
+   ```sh
+   pip install sendgong
+   ```
+
+   ```python
+   import os
+   from sendgong import Client
+
+   with Client(os.environ["SENDGONG_API_KEY"]) as client:
+       sent = client.messages.send({
+           "clientRef": "order-1042-shipped",
+           "recipient": {"ref": "cust_1", "phone": "+233200000006"},
+           "category": "utility",
+           "channels": ["whatsapp", "sms"],
+           "content": {
+               "whatsapp": {"text": "Your order 1042 has shipped."},
+               "sms": {"senderId": "YourSender", "text": "Your order 1042 has shipped."},
+           },
+       })
+   ```
+   </TabItem>
    </Tabs>
 
    The answer is `202` with `messageId` and `status: "queued"`.
 
-3. **Follow it.** Read the message with its attempts and cost:
+3. ### Follow it
+
+   Read the message with its attempts and cost:
 
    ```sh
    curl https://api.sendgong.com/v1/outbound-messages/$MESSAGE_ID \

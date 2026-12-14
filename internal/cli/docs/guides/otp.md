@@ -2,7 +2,7 @@
 title: "One-time passcodes"
 description: "Send and verify passcodes that Sendgong generates, stores hashed and never shows anyone."
 sidebar:
-  order: 7
+  order: 8
 ---
 
 Sendgong makes the code, sends it, and checks it. The plaintext code is never
@@ -30,3 +30,6 @@ curl https://api.sendgong.com/v1/otp/verify \
   `POST /v1/templates/whatsapp/sync`. A custom `message` is refused there.
 - **Keys:** use a key with only `otp:send` and `otp:verify`; it cannot send
   any other message.
+
+For a code sent along WhatsApp, SMS and Telegram with fallback, fraud
+controls and webhooks, use [Verify](/guides/verify/).

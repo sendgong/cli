@@ -10,7 +10,7 @@ when it fails, is skipped or times out, the next starts.
 
 | Setting | Meaning |
 | --- | --- |
-| `channels` | up to five of `whatsapp`, `whatsapp_unofficial`, `telegram`, `sms`, `email`. Omitted: the category's default order |
+| `channels` | up to seven of `whatsapp`, `whatsapp_unofficial`, `telegram`, `sms`, `email`, `push` and `inapp`. Omitted: the category's default order |
 | `fallback.receiptTimeoutSeconds` | per channel, 10–86,400: how long to wait for a delivery receipt before moving on |
 | `fallback.onAmbiguous` | `stop` or `fallback`: what an unknown submit outcome means. `fallback` risks a duplicate; `stop` risks no message |
 | `expiresAt` | no attempt starts after it (at most 72 hours ahead) |
@@ -32,6 +32,12 @@ A channel is **skipped** (no charge) when it cannot be used for this
 recipient: no address, a WhatsApp text outside the 24-hour window, a template
 paused, a channel switched off. Every listed channel needs content; a message
 with no usable channel at all is `422` `no_deliverable_channel`.
+
+An SMS attempt is skipped with `failureReason` `no_route_for_destination`
+when no SMS provider that approved your sender ID can deliver to that number
+(some carry Ghanaian numbers only). Nothing is sent or charged, and the next
+channel starts. On `POST /v1/sms`, such a recipient ends `failed` with
+reason `no_route_for_destination` while the rest of the batch is sent.
 
 ## Price it first
 

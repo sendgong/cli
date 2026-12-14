@@ -2,7 +2,7 @@ module github.com/sendgong/cli
 
 go 1.25.0
 
-require github.com/sendgong/sendgong-go v0.5.0
+require github.com/sendgong/sendgong-go v0.6.0
 
 require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
