@@ -88,6 +88,14 @@ A problem carries its status's own code when nothing more specific applies.
 | `recipient_opted_out` | 422 | The recipient opted out of every channel this send could use. |
 | `recipient_ref_invalid` | 422 | A recipient `ref` is 1 to 128 of `A-Z a-z 0-9 _ : . -`, and never an email address or a phone number: refs must not carry personal data. |
 | `recipient_ref_reserved` | 409 | This recipient belongs to an inbox conversation: reply in the conversation instead (POST /v1/conversations/{id}/messages). |
+| `report_content_forbidden` | 403 | The report holds message text and full addresses, which your role cannot read: ask for a report of your own. |
+| `report_expired` | 409 | Reports are kept 7 days: ask for a new one. |
+| `report_not_ready` | 409 | The report's files are still being made: poll GET /v1/reports/{id} until state is ready. |
+| `report_period_invalid` | 422 | Choose a report period that starts before it ends, is not in the future and covers at most 93 days. |
+| `report_render_failed` | 422 | As a failed report's errorCode: the files could not be made. Ask again; if it keeps failing, contact support. |
+| `report_too_large` | 422 | As a failed report's errorCode: the period holds more than 200,000 messages. Choose a shorter period or narrow the filters. |
+| `reports_busy` | 409 | Three reports are already being made: wait for one to finish, then ask again. |
+| `reports_unavailable` | 422, 503 | Delivery reports are not available on this deployment right now. As a failed report's errorCode: try again later. |
 | `risk_not_acknowledged` | 409 | Accept the current WhatsApp (linked device) risk notice first (GET /v1/whatsapp-unofficial/risk-notice). |
 | `rows_missing_values` | 422 | Some rows have no value for a variable the text uses. Fill them, or skip them. |
 | `sandbox_address_required` | 422 | A test key sends only to synthetic addresses: use those from GET /v1/test-addresses. |

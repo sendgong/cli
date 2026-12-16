@@ -8,8 +8,9 @@ sidebar:
 Test mode needs no approval. Sending to real people does: carriers and
 WhatsApp require that we know who is sending.
 
-1. **Apply.** In the portal, **Go live** collects your business details and
-   documents (`GET`/`PUT /v1/go-live`). The workspace owner submits it
+1. **Apply.** In the portal, **Go live** collects your business details
+   (`GET`/`PUT /v1/go-live`). Documents such as your registration
+   certificate are optional but speed the review up; we ask if we need one. The workspace owner submits it
    (`POST /v1/go-live/submit`) after a passkey check.
 2. **Sender IDs.** SMS goes out under an alphanumeric sender ID registered
    with the networks. Ask for one with `POST /v1/sender-id-requests`; answer

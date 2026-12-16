@@ -9,6 +9,12 @@ Additions within API version 2026-12-11; nothing existing changed. Push and
 the in-app inbox are off until switched on for the API you call (until then,
 `422` `channel_unavailable`), and neither is billed in this release.
 
+- **Delivery reports**: `/v1/reports` makes a PDF and an Excel workbook of
+  how every message of a period (up to 93 days, optionally one channel,
+  status, kind or broadcast) fared, in the background, kept 7 days; files
+  stream from `/v1/reports/{id}/files/{pdf|xlsx}`. Needs `messages:read` and
+  `billing:manage`. SDKs: `reports.create`, `get`, `list`, `wait` and
+  `download` (streamed, so a large workbook never sits in memory).
 - **Contact groups**: named groups at `/v1/contact-groups` (a group is a
   named tag, so `tags` keeps working), with members added or taken out by
   refs or by audience. Audiences take `include` and `exclude` lists of
@@ -68,6 +74,21 @@ the in-app inbox are off until switched on for the API you call (until then,
   ([In-app inbox](/guides/inapp-inbox/#see-a-contacts-inbox)).
 - **Fallback**: chains such as `["push", "inapp", "sms"]`. A send's (and a
   broadcast's) `channels` now takes up to seven channels, up from five.
+- **Your own mNotify account**: alongside Arkesel, a workspace can send its
+  live SMS through its own mNotify account (Settings › Senders › SMS). A
+  workspace has one own SMS account. mNotify delivery reports are fetched
+  with the workspace's own key. Own SMS accounts are by invitation: ask
+  Sendgong support to turn them on for your workspace.
+- **Own SMS account fee**: live SMS sent through your own Arkesel or mNotify
+  account now costs a small Sendgong platform fee per SMS part, taken from
+  your SMS credit; you pay your provider for the message itself. The
+  `GET /v1/account/prices` response carries it as `smsAccountFee` once own
+  SMS accounts are on for your workspace.
+- **SDKs 0.7.0** (unreleased): the account block list as `suppressions`
+  (`list`, `iterate`, `add`, `remove` by channel; Go `Suppressions`),
+  `verifications.list` and `iterate` (newest first), and `broadcasts.stats`
+  (Go `Broadcasts.Stats`) in TypeScript, Go and Python; the price list's
+  `smsAccountFee` in the generated models.
 - **SDKs** (unreleased): `pushDevices`, `pushCredentials` (with
   `setSettings` / `SetSettings` / `set_settings` for `allowSensitive`) and
   `inapp.mintToken` in TypeScript, Go and Python, a `Subscriber` for reading the
