@@ -87,6 +87,8 @@ func commands() []command {
 		{"whoami", "Show the workspace and mode of the stored key", whoami},
 		{"keys", "Show the stored key; where to manage keys", keys},
 		{"send", "Send a message", send},
+		{"broadcasts", "Send one message to many people: broadcasts send, list, get", broadcasts},
+		{"balance", "Show what each channel can spend", balance},
 		{"trigger", "Send a test message with a known outcome", trigger},
 		{"listen", "Forward test-mode webhook events to a local URL", listen},
 		{"logs", "Follow the API request log: sendgong logs tail", logs},
@@ -129,7 +131,7 @@ func Run(ctx context.Context, args []string, d Deps) int {
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "sendgong: the Sendgong command line\n\nUsage: Sendgong <command> [options]\n\nCommands:")
 	for _, c := range commands() {
-		fmt.Fprintf(w, "  %-9s %s\n", c.name, c.summary)
+		fmt.Fprintf(w, "  %-10s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintln(w, "\nEnvironment: SENDGONG_API_KEY overrides the stored key, SENDGONG_API_URL the API address,\nSENDGONG_CONFIG the config file.")
 }

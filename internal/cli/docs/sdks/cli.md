@@ -1,6 +1,6 @@
 ---
 title: "CLI"
-description: "sendgong: sign in from a terminal, send test messages, and forward test-mode webhook events to your machine."
+description: "sendgong: sign in from a terminal, send messages and broadcasts, check your balance, and forward test-mode webhook events to your machine."
 sidebar:
   order: 4
 ---
@@ -28,8 +28,10 @@ one in your terminal, then approve. Only owners, admins and developers can
 approve. The terminal receives a key of the mode your portal session is in
 (switch the portal to **Test** first for a test key) that:
 
-- carries only `messages:send`, `messages:read`, `account:read` and
-  `webhooks:manage` (never key, team or billing management);
+- carries only `messages:send`, `messages:read`, `account:read`,
+  `webhooks:manage` and `contacts:read` (never key, team or billing
+  management); a key from before `contacts:read` was added cannot send a
+  broadcast to contacts until you sign in again;
 - expires after 30 days;
 - is stored in your user config directory, readable by you alone.
 
@@ -49,6 +51,47 @@ sendgong send --to +233200000000 --text "Your order 1042 has shipped."
 
 `--channel whatsapp,sms` sets the order to try, `--sender` the SMS sender ID
 (default: your workspace's first), `--client-ref` the idempotency key.
+
+## Check your balance
+
+```sh
+sendgong balance
+```
+
+`balance` shows what each channel can spend now
+(`GET /v1/account/balances`): the available, held and owed amounts, the
+bundle units left, and whether the channel is blocked, then the total
+available. Credit belongs to its channel: the total is for reading, not one
+pot to spend from. `--json` prints the API's answer for scripts.
+
+## Send a broadcast
+
+```sh
+sendgong broadcasts send --list members.csv --text "Hi {{first_name|there}}, see you Sunday." --client-ref sunday-reminder-2026-12-20
+```
+
+`broadcasts send` sends one message to many people
+([Broadcasts](/guides/broadcasts/)). Name the recipients with one of:
+
+- `--list FILE.csv` (`-` reads standard input): a header row naming
+  `phone`, `email` or `ref`, every other column a `{{variable}}`;
+  national numbers are read for `--region` (default `GH`);
+- `--tag GROUP`: your contacts in a [contact group](/guides/groups/);
+- `--segment ID`: your contacts in a saved segment.
+
+It always previews first and prints the recipients, what each channel would
+cost, and any rows with problems. A broadcast with problems does not start.
+In test mode it then starts; in live mode it stops after the preview until
+you run it again with `--yes`. `--dry-run` only previews.
+`--client-ref` names the broadcast so a retry never sends it twice (default:
+a fresh one, printed). `--channel`, `--sender` and `--category`
+(`marketing` by default, or `utility`) work as for `send`; `--at` takes
+an RFC 3339 time to start later, and `--skip-missing` skips list rows
+missing a variable's value.
+
+`sendgong broadcasts list` shows your latest 50 broadcasts and
+`sendgong broadcasts get <id>` one broadcast's progress. Every broadcasts
+command takes `--json`.
 
 ## Trigger a known outcome
 

@@ -30,6 +30,23 @@ Every request carries a key: `Authorization: Bearer <api key>`.
 Give each service the narrowest key it needs: a login service needs only the
 OTP scopes.
 
+## IP allowlists
+
+A key can be limited to the networks it is used from. In the portal, open
+**API keys**, then **Allowed networks** on the key (or fill the field when you
+create one). List up to 20 entries, one per line: IPv4 or IPv6 ranges in CIDR
+form (`203.0.113.0/24`, `2001:db8::/48`) or single addresses (`198.51.100.7`).
+
+- An empty list allows any network: that is the default.
+- A request from elsewhere, with the right secret, is `403`
+  `api_key_network_refused`. The answer never repeats the list or the address
+  Sendgong saw.
+- The address checked is the one Sendgong sees: the caller's own, or the one
+  our edge proxy recorded. A `X-Forwarded-For` header you send yourself is
+  not trusted.
+- Changing the list of a live key asks you to confirm it is you, and is in the
+  audit log. Rolling a key keeps its list.
+
 ## Request ids
 
 Every answer has an `X-Request-Id`. Send your own (8–64 of `A-Z a-z 0-9 . _ : -`)

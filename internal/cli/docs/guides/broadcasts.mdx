@@ -123,6 +123,13 @@ A list row with no value for a variable that has no fallback **blocks the
 start**. Fill the values, add a fallback, or set `skipMissing: true` to send to
 everyone else. For contacts, people missing a value are always skipped.
 
+**Marketing SMS carries an opt-out link.** A broadcast with
+`category: "marketing"` whose channels include SMS must set
+`optOutLink: true`, or the start is refused with `422` `opt_out_required`.
+The link goes where the text says `{{opt_out_url}}`, or on its own line at
+the end. Transactional messages (`utility`) are exempt. The same rule holds
+for [one send](/guides/fallback/).
+
 ## Preview
 
 `POST /v1/broadcasts/preview` takes the broadcast without its `clientRef` and
@@ -258,7 +265,7 @@ spread or scheduled.
 | Status | Meaning |
 | --- | --- |
 | `queued`, `running` | sending |
-| `stopped` | out of credit (`insufficient_balance`) or over the spend cap (`spend_cap_reached`): see `stopCode` |
+| `stopped` | out of credit (`insufficient_balance`), over the spend cap (`spend_cap_reached`) or held for review (`held_for_review`): see `stopCode` |
 | `done` | every recipient handled |
 | `cancelled` | cancelled; messages that had not started are cancelled too |
 | `failed` | could not go on |
@@ -297,6 +304,13 @@ payment whose Paystack account is disconnected. Top up (or reconnect), then
 `POST /v1/broadcasts/{id}/resume` to carry on from the same recipient. Only a
 stopped broadcast resumes; resuming any other is `409`
 `broadcast_not_resumable`.
+
+In a workspace's first 14 days live, a broadcast whose text pairs a sign-in,
+card or payment request with a link is **held for review**: it starts
+`stopped` with `stopCode` `held_for_review`, and nothing is sent or charged
+until Sendgong reviews it, usually within one working day. Released, it runs;
+rejected, it is cancelled. Resuming it meanwhile is `409`
+`broadcast_held_for_review`. Questions go to support@sendgong.com.
 
 `POST /v1/broadcasts/{id}/cancel` ends a broadcast and cancels its messages
 that have not started yet, such as those scheduled for later. Messages

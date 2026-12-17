@@ -20,6 +20,7 @@ test with `POST /v1/webhook-endpoints/{id}/test`.
 | `message.delivered`, `message.failed` | the message is final |
 | `inbound.received` | a customer wrote on WhatsApp or Telegram ([Inbox](/guides/inbox/)) |
 | `channel.*`, `conversation.*`, `template.*`, `verification.*`, `payment.*`, `payment_link.*` | see the full list |
+| `account.balance_low` | a channel's balance fell below your low-balance warning level ([Pricing](/pricing/#low-balance-warning)) |
 | `push.*`, `inapp.*` | a push token died or a provider refused your push key ([Push](/guides/push/)); a contact first read an in-app item ([In-app inbox](/guides/inapp-inbox/)) |
 
 [Webhook events](/reference/webhook-events/) lists every event with its

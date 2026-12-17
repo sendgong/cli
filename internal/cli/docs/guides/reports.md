@@ -13,7 +13,9 @@ messages failed. It comes as two files:
 
 - a **PDF**, to read or forward: the figures, then the first 2,000 messages;
 - an **Excel workbook**, to sort and filter: every message and every
-  channel attempt, with the figures on their own sheets.
+  channel attempt, with the figures on their own sheets. A failed attempt's
+  row says why in plain words and what to do
+  ([Why a message failed](/guides/delivery-failures/)).
 
 sendgong makes them in the background, usually within a minute, and keeps
 a report and its files for 7 days. The portal makes the same reports under
@@ -85,6 +87,8 @@ workbook never has to fit in memory. The client's timeout covers the wait
 for an answer, not the download itself.
 
 ```ts
+import { writeFile } from "node:fs/promises"
+
 const report = await sendgong.reports.create({
   from: new Date("2026-11-01T00:00:00Z"),
   to: new Date("2026-12-01T00:00:00Z"),
@@ -93,7 +97,7 @@ const report = await sendgong.reports.create({
 const done = await sendgong.reports.wait(report.id)
 if (done.state === "ready") {
   const file = await sendgong.reports.download(done.id, "xlsx")
-  await writeFile(file.filename ?? "report.xlsx", Readable.fromWeb(file.body))
+  await writeFile(file.filename ?? "report.xlsx", file.body)
 }
 ```
 
@@ -127,9 +131,9 @@ if _, err := client.Reports.Download(ctx, done.Id, sendgong.ReportXLSX, out); er
 report = client.reports.create(
     {"from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z", "timeZone": "Africa/Accra"}
 )
-done = client.reports.wait(report.id)
+done = client.reports.wait(str(report.id))
 if done.state == "ready":
-    client.reports.download(done.id, "xlsx", "report.xlsx")
+    client.reports.download(str(done.id), "xlsx", "report.xlsx")
 ```
 
 ## Errors

@@ -51,7 +51,10 @@ The `payment.*` events are `{"event", "version", "data"}`, and the deprecated `m
 | `payment_link.mismatch` | Paystack reported a payment that does not match the link (amount or currency): check it in Paystack. | [PayLinkEventPayload](#paylinkeventpayload) |
 | `push.device.invalidated` | A push provider reported a device's token dead and it was forgotten (never the token itself): the app should register a fresh one when it next runs. | [PushDeviceEventPayload](#pushdeviceeventpayload) |
 | `push.credentials.invalid` | A push provider refused your own key (`provider`, key `version`): pushes through it stop until a new key is saved. | [PushCredentialsEventPayload](#pushcredentialseventpayload) |
+| `email.domain.verified` | A sending domain was verified: email may now come from any address at it. | [SendingDomainEventPayload](#sendingdomaineventpayload) |
+| `email.domain.failed` | A sending domain failed verification, or its records went missing for 72 hours: email from it is refused until a recheck verifies it again. | [SendingDomainEventPayload](#sendingdomaineventpayload) |
 | `inapp.message.read` | A contact first read an in-app inbox message (once per item; never its text). | [InAppReadEventPayload](#inappreadeventpayload) |
+| `account.balance_low` | A channel's posted balance fell below the workspace's low-balance warning level (once each time it falls through it; a top-up above the level re-arms it). | [BalanceLowEventPayload](#balanceloweventpayload) |
 | `payment.fulfilled` | A credit purchase was paid and the credit added. | [PaymentFulfilledEventPayload](#paymentfulfilledeventpayload) |
 | `payment.refund.pending` | A refund of a credit purchase started. | [PaymentReversalEventPayload](#paymentreversaleventpayload) |
 | `payment.refund.processed` | A refund was paid out. | [PaymentReversalEventPayload](#paymentreversaleventpayload) |
@@ -237,6 +240,16 @@ The `payment.*` events are `{"event", "version", "data"}`, and the deprecated `m
 | `provider` | string | always |
 | `version` | integer | always |
 
+## SendingDomainEventPayload
+
+| Field | Type | |
+| --- | --- | --- |
+| `at` | string | always |
+| `domainId` | string | always The sending domain's id |
+| `failedReason` | string | Why it failed: not_verified_in_time, dkim_failed or records_missing |
+| `name` | string | always The domain, in ASCII |
+| `status` | string | always |
+
 ## InAppReadEventPayload
 
 | Field | Type | |
@@ -245,6 +258,15 @@ The `payment.*` events are `{"event", "version", "data"}`, and the deprecated `m
 | `messageId` | string | always |
 | `readAt` | string | always |
 | `recipientRef` | string | always |
+
+## BalanceLowEventPayload
+
+| Field | Type | |
+| --- | --- | --- |
+| `balanceMinor` | integer | always The channel's posted balance after the capture, in minor units (pesewas for GHS). |
+| `channel` | string | always The channel whose balance fell below the level. |
+| `currency` | string | always ISO 4217 currency of the amounts. |
+| `thresholdMinor` | integer | always The workspace's warning level, in minor units. |
 
 ## PaymentFulfilledEventPayload
 

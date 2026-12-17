@@ -79,12 +79,23 @@ the in-app inbox are off until switched on for the API you call (until then,
   workspace has one own SMS account. mNotify delivery reports are fetched
   with the workspace's own key. Own SMS accounts are by invitation: ask
   Sendgong support to turn them on for your workspace.
-- **Own SMS account fee**: live SMS sent through your own Arkesel or mNotify
-  account now costs a small Sendgong platform fee per SMS part, taken from
+- **Own SMS account fee**: live SMS sent through your own Arkesel, mNotify or
+  Moolre account now costs a small Sendgong platform fee per SMS part, taken from
   your SMS credit; you pay your provider for the message itself. The
   `GET /v1/account/prices` response carries it as `smsAccountFee` once own
   SMS accounts are on for your workspace.
-- **SDKs 0.7.0** (unreleased): the account block list as `suppressions`
+- **Your own Moolre account**: a workspace can also send its live SMS
+  through its own Moolre SMS service (Settings › Senders › SMS), with the
+  same platform fee per SMS part. Its delivery reports are fetched with the
+  workspace's own key. Moolre sends to Ghanaian numbers only.
+- **SDKs 0.8.0**: own sending domains as `domains` (`create`, `list`,
+  `iterate`, `get`, `verify`, `delete`; Go `Domains`) and
+  `emailSending` for `/v1/email-sending`, the `email.domain.verified` and
+  `email.domain.failed` webhook types, and models regenerated for media on
+  WhatsApp, Telegram and email, people named by ref in an audience, and the
+  email channel's `fromDomains`, in TypeScript, Go and Python; the CLI
+  0.8.0 builds on the Go SDK 0.8.0.
+- **SDKs 0.7.0**: the account block list as `suppressions`
   (`list`, `iterate`, `add`, `remove` by channel; Go `Suppressions`),
   `verifications.list` and `iterate` (newest first), and `broadcasts.stats`
   (Go `Broadcasts.Stats`) in TypeScript, Go and Python; the price list's

@@ -34,14 +34,19 @@ A problem carries its status's own code when nothing more specific applies.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
+| `api_key_network_refused` | 403 | The API key has an IP allowlist and this request came from outside it. Call from an allowed network, or change the key's allowed networks in the portal (API keys). |
 | `assignee_invalid` | 422 | The assignee must be an active member of this workspace whose role reads the inbox. |
 | `batch_jobs_busy` | 429 | Your account has as many background batch jobs running as it may. Wait for one to finish. |
 | `batch_quota_exceeded` | 429 | The batch would go over your messages-per-minute quota. Wait `Retry-After` seconds or send fewer at a time. |
 | `billing_blocked` | 409 | Buying credit is blocked for this account. Contact support. |
+| `broadcast_held_for_review` | 409 | The broadcast is held for review: a new workspace's message that looks like a login or payment lure waits until an operator releases or rejects it. It cannot be resumed meanwhile; contact support@sendgong.com. |
 | `broadcast_not_cancellable` | 409 | The broadcast has finished or failed: nothing is left to cancel. |
 | `broadcast_not_resumable` | 409 | Only a stopped broadcast resumes. |
 | `broadcast_pay_links_expiring` | 409 | The broadcast's pay links would expire less than 15 minutes after the last of its remaining messages can start, so it cannot resume. Cancel it and start another with a later payLink.expiresAt. |
 | `broadcasts_busy` | 429 | Your account has as many broadcasts sending as it may. Wait for one to finish. |
+| `bulk_email_needs_dmarc` | 403 | Bulk email needs a DMARC record on the sending domain: publish the one shown on the domain, then recheck it. |
+| `bulk_email_needs_opt_out` | 403 | Bulk email needs an opt-out link in every email: turn on optOutLink, or send the list as a broadcast. |
+| `bulk_email_not_enabled` | 403 | Broadcasts and batches over 100 recipients from the workspace's own domains need bulk email switched on: ask support. |
 | `channel_not_configured` | 422 | None of the requested channels is set up for your account (no provider, bot or connected number). Connect the channel first. |
 | `channel_unavailable` | 409, 422 | The channel is not offered on this deployment or for this account right now. |
 | `client_ref_conflict` | 409 | This `clientRef` was already used for a different message, batch job or broadcast. Look the original up by `clientRef`, or use a new one for a new send. |
@@ -56,6 +61,14 @@ A problem carries its status's own code when nothing more specific applies.
 | `conversation_closed` | 409 | The conversation is closed. Reopen it to reply. |
 | `conversation_unreachable` | 409 | This person can no longer be reached from this conversation: the number or bot they wrote to is no longer connected, or WhatsApp refused the number. |
 | `cursor_expired` | 422 | The page the cursor points after no longer exists (its message was deleted under the retention policy). List again from the first page. |
+| `domain_claimed` | 409 | This workspace already has the domain, or another workspace has verified it. A domain is verified for one workspace at a time; contact support if it is yours. |
+| `domain_invalid` | 422 | The domain name is not one that can send email: use a full domain such as example.com, not an address, an IP address or a public suffix such as co.uk. |
+| `domain_limit_reached` | 409 | The workspace has as many sending domains as it may: remove one first, or ask support to raise the limit. |
+| `domain_not_verified` | 403 | The from address is not at a verified sending domain of the workspace, nor an approved sender. Verify the domain under Domains first. |
+| `domains_live_only` | 409 | Sending domains are managed in live mode: use a live API key or switch the portal to live. |
+| `email_daily_cap_reached` | 429 | Today's limit for email from the workspace's own domains is reached while sending warms up. Retry-After says when it resets (midnight UTC); the limit rises step by step while bounces and complaints stay low. |
+| `email_sending_paused` | 403 | Email from the workspace's own domains is paused after too many bounces or spam complaints. Clean the list, then ask support to reinstate it; email from Sendgong's addresses still works. |
+| `export_rate_limited` | 429 | Too many subject-access exports from this workspace this hour (at most 120). Retry after Retry-After seconds. |
 | `gateway_unavailable` | 409, 503 | Payments are not available right now on this deployment. Try again later. |
 | `idempotency_conflict` | 409 | This `Idempotency-Key` started a checkout for a different quote or payer. Use a new key for a new checkout. |
 | `idempotency_key_conflict` | 409 | This `Idempotency-Key` was used in the last 24 hours with a different request (another operation or body). Use a new key for a new request. |
@@ -63,11 +76,14 @@ A problem carries its status's own code when nothing more specific applies.
 | `idempotency_request_in_progress` | 409 | A request with this `Idempotency-Key` is still running. Wait `Retry-After` seconds and retry: you will get its answer. |
 | `media_duplicate` | 409 | This file is already stored. |
 | `media_too_large` | 413, 422 | The file is larger than 100 MiB, or than the channel accepts. |
+| `media_unavailable` | 409, 422 | The mediaId names no file of this account in this mode, or the file has expired: upload it again with POST /v1/media. 409 when resuming a broadcast whose attachment has expired meanwhile. |
 | `media_unsupported` | 415, 422 | The file is empty, or its content is not a supported type (the type is read from the bytes, not from `Content-Type`). |
+| `media_unsupported_by_channel` | 422 | A channel that would send the file does not take its type or size, or a caption on it. `detail` says which channel and limit. |
 | `message_not_cancellable` | 409 | The message has finished (delivered, failed or expired): there is nothing left to stop. |
 | `no_deliverable_channel` | 422 | None of the channels the send may use has an address for this recipient. Give the recipient an address on one of them, or allow another channel. |
 | `no_recipients` | 422 | No one can be sent to: no contact matches the audience, or no row of the list can be sent to. |
 | `opt_out_link_off` | 422 | The text asks for `{{opt_out_url}}` but the opt-out link is off. Turn `optOutLink` on. |
+| `opt_out_required` | 422 | Marketing SMS must carry an opt-out link: send it with optOutLink true (the link goes where the text says {{opt_out_url}}, or on its own line at the end), or choose the utility category if the message is transactional. |
 | `otp_cooldown` | 429 | A passcode was already sent to this destination. Wait `Retry-After` seconds. |
 | `paylink_missing` | 422 | The text asks for `{{pay_link}}`: say what to ask each recipient for in `payLink`. |
 | `paylink_not_cancellable` | 409 | The pay link is already paid, expired or cancelled. |
